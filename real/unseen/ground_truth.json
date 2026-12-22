@@ -1,0 +1,122 @@
+{
+  "_note": "Labels for the unseen-file test. Written on 22 December 2026 by reading each document, before the tool was run on any of them, and committed before the run. The twelve files were chosen by the rule in selection.json before any was opened.",
+  "_rule": "QUESTION_SET: the document contains the text of the items a bidder must respond to. CONTRACT: terms, conditions or scheme rules. INFORMATION: everything else. COMPOSITE: several documents bound into one file; not scored for classification. An item is a prompt the bidder must answer in writing, or a piece of evidence or a commitment the bidder must supply that is assessed on its own. A list of which documents make up the submission pack is not a set of items. What the supplier must do under the contract is not an item. Name, address, signature and tick-box fields are not items. Where prompts are written as sentences each prompt is an item; where the document gives only headings with short bullets under them, each heading is an item.",
+  "documents": {
+    "palladium_rfq.pdf": {
+      "verdict": "INFORMATION", "questions": 0,
+      "what": "Request for quotation: terms of reference, submission instructions, evaluation criteria and terms. Says which documents to send in; the questions are in the response form."},
+    "palladium_response_form.docx": {
+      "verdict": "QUESTION_SET", "questions": 3,
+      "items": [
+        {"name": "approach and methodology", "any": ["Approach and methodology", "Detail how you intend to deliver the services"]},
+        {"name": "personnel", "any": ["Provide an organogram", "Personnel (max 500 words)"]},
+        {"name": "total proposed cost", "any": ["Total proposed cost"]}],
+      "what": "Response form. Supplier detail fields, then three form-of-tender rows in a two-column table: heading and word limit on the left, the prompt in square brackets on the right."},
+    "yff_itt.pdf": {
+      "verdict": "QUESTION_SET", "questions": 5,
+      "items": [
+        {"name": "approach", "any": ["Approach: how you would design and build the model"]},
+        {"name": "project plan", "any": ["Project plan: a plan for the three phases"]},
+        {"name": "team", "any": ["Team: named staff"]},
+        {"name": "examples", "any": ["Examples: one or two relevant past projects"]},
+        {"name": "costs", "any": ["Costs: day rates"]}],
+      "what": "Invitation to tender, 20 pages of brief. Page 18 lists what the written response must cover as five numbered points (numbered 5 to 9, continuing an earlier list)."},
+    "nationaltrust_itt.pdf": {
+      "verdict": "QUESTION_SET", "questions": 21,
+      "refs": ["1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9", "1.10", "1.11", "1.12", "1.13", "2.1", "2.2", "2.3"],
+      "items": [
+        {"name": "proposed approach", "any": ["Outline of your proposed approach"]},
+        {"name": "relevant experience", "any": ["Description of your relevant experience"]},
+        {"name": "timeline", "any": ["Project timeline or Gantt chart"]},
+        {"name": "team responsibilities", "any": ["Key responsibilities of team members"]},
+        {"name": "budget breakdown", "any": ["Proposed budget breakdown"]}],
+      "what": "Invitation to tender, 14 pages. Page 4 lists what the proposal must include as five bullets. The annex has 13 mandatory pass/fail questions (1.1 to 1.13) and three information questions (2.1 to 2.3) in a three-column table running over eight pages."},
+    "ncfe_rfi.pdf": {
+      "verdict": "QUESTION_SET", "questions": 50,
+      "refs": ["7.2.1", "7.2.2", "7.2.3", "7.2.4",
+               "9.1.1", "9.1.2", "9.1.3", "9.1.4", "9.1.5", "9.1.6",
+               "9.2.1.1", "9.2.1.2", "9.2.1.3", "9.2.1.4",
+               "9.2.2.1", "9.2.2.2",
+               "9.2.3.1", "9.2.3.2", "9.2.3.3", "9.2.3.4",
+               "9.2.4.1", "9.2.4.2", "9.2.4.3", "9.2.4.4", "9.2.4.5", "9.2.4.6", "9.2.4.7",
+               "9.2.5.1", "9.2.5.2", "9.2.5.3", "9.2.5.4",
+               "9.2.6.1", "9.2.6.2",
+               "9.2.7.1", "9.2.7.2", "9.2.7.3", "9.2.7.4", "9.2.7.5", "9.2.7.6", "9.2.7.7", "9.2.7.8",
+               "9.3.1", "9.3.2", "9.3.3", "9.3.4", "9.3.5",
+               "10.1", "10.2", "10.3", "10.4"],
+      "what": "Request for information, 25 pages. Numbered questions in running text (9.1.x, 9.3.x, 10.x), working-standards questions (7.2.x), and 31 capability questions in three-column tables (reference, capability group, question) where the reference sits in the middle of a wrapped row."},
+    "seaford_application_form.docx": {
+      "verdict": "QUESTION_SET", "questions": 9,
+      "items": [
+        {"name": "total staff", "any": ["Total number of staff allocated to this contract"]},
+        {"name": "team structure", "any": ["Describe how your team is structured"]},
+        {"name": "absence cover", "any": ["Explain how you will maintain service quality if staff are absent"]},
+        {"name": "qualifications", "any": ["Please list all relevant qualifications", "Qualifications and Training"]},
+        {"name": "references", "any": ["at least two comparable contracts"]},
+        {"name": "approach to the contract", "any": ["Approach to the Contract"]},
+        {"name": "understanding the specification", "any": ["Demonstration of understanding the Contract Specification"]},
+        {"name": "contract resourcing", "any": ["Contract Resourcing"]},
+        {"name": "payment terms", "any": ["Please outline your proposed payment terms", "Payment Information"]}],
+      "what": "Application form. Instructions, then staffing questions in a question-and-answer table, a qualifications table, references, three weighted quality questions in a table with no references, and an unscored payment-terms question."},
+    "seaford_contract_spec.docx": {
+      "verdict": "QUESTION_SET", "questions": 3,
+      "items": [
+        {"name": "approach to the contract", "any": ["Approach to the Contract"]},
+        {"name": "understanding the specification", "any": ["Demonstration of understanding the Contract Specification"]},
+        {"name": "contract resourcing", "any": ["Contract Resourcing"]}],
+      "what": "Contract specification, long. Almost all of it is service requirements. Section 11 restates the three weighted quality questions in full (question, weight, notes), which makes it a question set under the rule, although the answers go in the application form."},
+    "oswestry_application_form.pdf": {
+      "verdict": "QUESTION_SET", "questions": 12,
+      "items": [
+        {"name": "products and services", "any": ["Describe the products and services you propose to offer"]},
+        {"name": "complement the park", "any": ["Explain how your offer will complement Cae Glas Park"]},
+        {"name": "customer service and hygiene", "any": ["Describe customer service, food hygiene and allergen"]},
+        {"name": "trading pattern", "any": ["Provide your proposed April-September trading pattern"]},
+        {"name": "staffing and absence", "any": ["Explain staffing, absence cover"]},
+        {"name": "winter trading", "any": ["State whether you intend to trade between October and March"]},
+        {"name": "unit description", "any": ["Describe the unit, dimensions, signage"]},
+        {"name": "unit photographs", "any": ["Attach current photographs or drawings"]},
+        {"name": "packaging and waste", "any": ["Describe packaging, recycling"]},
+        {"name": "environmental commitments", "any": ["Identify measurable environmental commitments"]},
+        {"name": "experience", "any": ["Describe relevant experience and provide examples"]},
+        {"name": "financial offer", "any": ["Annual license fee offered", "Financial offer"]}],
+      "what": "Application form, 4 pages. Unnumbered prompts as plain sentences under section headings, then a fee table, an evidence checklist and a declaration."},
+    "oswestry_tender_pack.pdf": {
+      "verdict": "QUESTION_SET", "questions": 8,
+      "items": [
+        {"name": "signed application", "any": ["Completed and signed application", "All applicable sections completed"]},
+        {"name": "financial offer", "any": ["Above £2,000 plus VAT per lot", "Financial offer"]},
+        {"name": "public liability insurance", "any": ["Public liability insurance", "Evidence of current cover"]},
+        {"name": "food hygiene evidence", "any": ["Food business and hygiene evidence", "Registration and relevant current certificates"]},
+        {"name": "unit information", "any": ["Unit information", "Photographs/drawings, dimensions"]},
+        {"name": "risk and safety information", "any": ["Risk and safety information", "Risk assessment plus relevant gas"]},
+        {"name": "references", "any": ["Two relevant business or trading references"]},
+        {"name": "acceptance of draft license", "any": ["Acceptance of draft license", "Any proposed qualifications clearly identified"]}],
+      "what": "Invitation to tender, 4 pages. The items are the eight rows of the mandatory submission requirements table, each with its own pass requirement. The service specification also describes in prose what a proposal should cover; those prompts are counted in the application form, not here."},
+    "brockworth_tender.pdf": {
+      "verdict": "COMPOSITE", "questions": 3,
+      "items": [
+        {"name": "prices", "any": ["Three-year total", "for the prices entered below", "Tender price summary"]},
+        {"name": "insurance evidence", "any": ["evidence of public liability insurance", "Evidence of employers' liability insurance"]},
+        {"name": "two references", "any": ["two references"]}],
+      "what": "One file holding four documents: tender instructions, a form of tender, conditions of contract and a specification. A price-only tender with no written questions. What the bidder must supply is a price for each site, insurance evidence and two references."},
+    "brockworth_appendix1.pdf": {
+      "verdict": "INFORMATION", "questions": 0,
+      "what": "One page of two aerial photographs with areas marked in red."},
+    "shrewsbury_signage_itt.docx": {
+      "verdict": "QUESTION_SET", "questions": 11,
+      "items": [
+        {"name": "technical 1 wayfinding", "any": ["Wayfinding approach", "approach to designing and delivering a clear, non-digital wayfinding system"]},
+        {"name": "technical 2 inclusive design", "any": ["Inclusive, accessible and dementia-friendly design", "Explain how your signage will be clear, accessible and easy to understand"]},
+        {"name": "technical 3 integration", "any": ["Integration and future use", "Explain how your signage will integrate with existing Trust signage"]},
+        {"name": "technical 4 NHS experience", "any": ["Relevant NHS experience", "Provide one detailed example of a similar NHS healthcare project"]},
+        {"name": "technical 5 design development", "any": ["Design development and stakeholder engagement", "Describe your process for developing signage design"]},
+        {"name": "technical 6 signage system", "any": ["Signage system, materials and maintenance", "Describe your signage system in detail"]},
+        {"name": "technical 7 installation", "any": ["Installation, IPC and health & safety", "Describe how you will safely install signage"]},
+        {"name": "technical 8 quality assurance", "any": ["Quality assurance, compliance and defects", "Explain how you ensure signage is correct, compliant"]},
+        {"name": "technical 9 handover", "any": ["Handover and future management", "Describe what you will provide at handover"]},
+        {"name": "social value 1", "any": ["Provide any additional benefits relevant to this project", "Question 1 - Social value"]},
+        {"name": "commercial 1 value for money", "any": ["Value for money, risk and pricing", "Explain how your proposal delivers value for money"]}],
+      "what": "Instructions and guidance to tenderers, long. States in full the nine technical questions, one social value question and one commercial question as labelled paragraphs ('Question 1 - ...'), with three separate questions sharing the number 1."}
+  }
+}

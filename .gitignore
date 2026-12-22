@@ -75,3 +75,6 @@ Thumbs.db
 real/docs/
 triage_output.json
 *.requirements.json
+
+# Unseen-file test documents, also third party and not redistributed.
+real/unseen/docs/

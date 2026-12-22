@@ -1,0 +1,126 @@
+{
+ "rule": "Contracts Finder OCDS search, stage=tender, published 2026-12-01 to 2026-12-21, first 100 results in publication order. One notice per buyer (first occurrence), skipping the six buyers in the first test. Up to two PDF or Word attachments hosted on Contracts Finder per notice, in listed order. Stop at 12 files. Chosen before any document was opened.",
+ "selected_at": "2026-12-22",
+ "files": [
+  {
+   "n": 1,
+   "published": "2026-12-08T13:12:24Z",
+   "ocid": "ocds-b5fd17-31a984c3-871d-4dfd-8d05-96c5360e50eb",
+   "buyer": "PALLADIUM INTERNATIONAL LIMITED",
+   "notice": "Energy System Readiness for Targeted Electric Mobility Pilots in  Cambodia",
+   "format": "pdf",
+   "listed_as": "",
+   "url": "https://www.contractsfinder.service.gov.uk/Notice/Attachment/dbb2186b-4968-47ae-b3fe-3ebe3745306b"
+  },
+  {
+   "n": 2,
+   "published": "2026-12-08T13:12:24Z",
+   "ocid": "ocds-b5fd17-31a984c3-871d-4dfd-8d05-96c5360e50eb",
+   "buyer": "PALLADIUM INTERNATIONAL LIMITED",
+   "notice": "Energy System Readiness for Targeted Electric Mobility Pilots in  Cambodia",
+   "format": "docx",
+   "listed_as": "",
+   "url": "https://www.contractsfinder.service.gov.uk/Notice/Attachment/b357a1db-26d9-4782-81ac-7b2b58cf8cc9"
+  },
+  {
+   "n": 3,
+   "published": "2026-12-08T13:21:48Z",
+   "ocid": "ocds-b5fd17-938bb03e-62d6-4a1d-bfc8-51c175394c75",
+   "buyer": "YOUTH FUTURES FOUNDATION LIMITED",
+   "notice": "NEET Model Design and Build: a model of young people not in education, employment or training, to project NEET rates and test the impact of policies, including effects at different geographies.",
+   "format": "pdf",
+   "listed_as": "ITT - Tender notice",
+   "url": "https://www.contractsfinder.service.gov.uk/Notice/Attachment/b175f591-f79f-4b3d-8ceb-2ccbf8001eee"
+  },
+  {
+   "n": 4,
+   "published": "2026-12-08T15:48:03Z",
+   "ocid": "ocds-b5fd17-7395d2e7-e3e0-44d3-9f4b-bc339879945b",
+   "buyer": "THE NATIONAL TRUST FOR PLACES OF HISTORIC INTEREST OR NATURAL BEAUTY",
+   "notice": "Nature Towns and Cities conference 2027",
+   "format": "pdf",
+   "listed_as": "",
+   "url": "https://www.contractsfinder.service.gov.uk/Notice/Attachment/2540f430-88af-4c26-a9db-a183c726f7b7"
+  },
+  {
+   "n": 5,
+   "published": "2026-12-09T12:46:23Z",
+   "ocid": "ocds-b5fd17-833e37c9-87d5-44e9-be49-e58125f39d4d",
+   "buyer": "NCFE",
+   "notice": "P87- Project Fusion: Assessment Platforms",
+   "format": "pdf",
+   "listed_as": "",
+   "url": "https://www.contractsfinder.service.gov.uk/Notice/Attachment/cb0a9968-1cb7-429b-ac1a-2e42e753eb9a"
+  },
+  {
+   "n": 6,
+   "published": "2026-12-09T14:40:43Z",
+   "ocid": "ocds-b5fd17-a307f775-6de8-4d14-ad06-70415f39b744",
+   "buyer": "Seaford Town Council",
+   "notice": "Seasonal Beds and Planting Contract",
+   "format": "docx",
+   "listed_as": "",
+   "url": "https://www.contractsfinder.service.gov.uk/Notice/Attachment/5302902d-295c-4e7a-8549-008c1c95c040"
+  },
+  {
+   "n": 7,
+   "published": "2026-12-09T14:40:43Z",
+   "ocid": "ocds-b5fd17-a307f775-6de8-4d14-ad06-70415f39b744",
+   "buyer": "Seaford Town Council",
+   "notice": "Seasonal Beds and Planting Contract",
+   "format": "docx",
+   "listed_as": "",
+   "url": "https://www.contractsfinder.service.gov.uk/Notice/Attachment/92ff9f00-247b-4197-84a6-d9ae3e027ac9"
+  },
+  {
+   "n": 8,
+   "published": "2026-12-10T11:33:53Z",
+   "ocid": "ocds-b5fd17-d050bbb9-e0db-42b5-a761-ffae0f6614c0",
+   "buyer": "Oswestry Town Council",
+   "notice": "Licenses to Trade at Cae Glas Park",
+   "format": "pdf",
+   "listed_as": "Application form",
+   "url": "https://www.contractsfinder.service.gov.uk/Notice/Attachment/613e74ec-9c7c-45d2-b3f4-75127d91718a"
+  },
+  {
+   "n": 9,
+   "published": "2026-12-10T11:33:53Z",
+   "ocid": "ocds-b5fd17-d050bbb9-e0db-42b5-a761-ffae0f6614c0",
+   "buyer": "Oswestry Town Council",
+   "notice": "Licenses to Trade at Cae Glas Park",
+   "format": "pdf",
+   "listed_as": "Tender information document",
+   "url": "https://www.contractsfinder.service.gov.uk/Notice/Attachment/3fdba47d-14b3-43f6-af8b-3d6eb5e83dbe"
+  },
+  {
+   "n": 10,
+   "published": "2026-12-10T13:20:54Z",
+   "ocid": "ocds-b5fd17-48031ed5-506c-48a3-b7f5-81e606292f3b",
+   "buyer": "Brockworth Parish Council",
+   "notice": "Grounds Maintenance Contract 2027-2030",
+   "format": "pdf",
+   "listed_as": "Invitation to Tender and contract specifications.",
+   "url": "https://www.contractsfinder.service.gov.uk/Notice/Attachment/b4b04d53-68b9-488d-8c36-178b3421607a"
+  },
+  {
+   "n": 11,
+   "published": "2026-12-10T13:20:54Z",
+   "ocid": "ocds-b5fd17-48031ed5-506c-48a3-b7f5-81e606292f3b",
+   "buyer": "Brockworth Parish Council",
+   "notice": "Grounds Maintenance Contract 2027-2030",
+   "format": "pdf",
+   "listed_as": "Appendix 1 - Schedule of open spaces",
+   "url": "https://www.contractsfinder.service.gov.uk/Notice/Attachment/d5e82bac-e7df-4d1e-8632-4f0318921b8e"
+  },
+  {
+   "n": 12,
+   "published": "2026-12-10T16:31:39Z",
+   "ocid": "ocds-b5fd17-ac3971f3-441a-491a-8dc8-f9ff6becdde2",
+   "buyer": "The Shrewsbury and Telford Hospital NHS Trust",
+   "notice": "Signage Design, Provision & Installation Contractor (HTP)",
+   "format": "docx",
+   "listed_as": "Signage ITT",
+   "url": "https://www.contractsfinder.service.gov.uk/Notice/Attachment/44214b91-005c-4b88-bd29-1880b4a02b7e"
+  }
+ ]
+}
