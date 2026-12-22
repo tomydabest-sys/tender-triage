@@ -83,6 +83,10 @@ python3 tender_triage.py your_tender.pdf your_answers.json
 
 No API key. No AI model. The same input always gives the same output.
 
+It works when the questions carry a reference number or a "Question 1" label.
+On tenders that ask their questions as plain sentences it will often find
+nothing, and it says so instead of guessing.
+
 Give it a contract by mistake and it says so, instead of inventing questions:
 
 ```
@@ -121,12 +125,13 @@ didn't need to look at.
 > was marked against had been written with the tool's output in view, and it
 > left out questions the tool had missed. Marked against an answer key made by
 > reading the documents, the same code found 34%. The tool has been fixed since
-> and the figures below are the corrected ones. [CALIBRATION.md](CALIBRATION.md)
-> part 4 has the detail.
+> and the figures below are the corrected ones, including a test on files it
+> had never seen, where it found 44%. [CALIBRATION.md](CALIBRATION.md) parts 4
+> and 5 have the detail.
 
-![Before and after. Reuse calls it gets right: 73% in the first version, 95% now. Real gaps it reports: 38% before, 92% now. Real questions it finds in real files: 34% before, 100% now on the nine files it was fixed against, not yet tested on unseen files.](images/before-after.svg)
+![Three results. Reuse calls it gets right: 73% in the first version, 95% now. Real gaps it reports: 38% before, 92% now. Real questions it finds in tender files it had never seen: 44%, 55 of 125, with none found in 7 of the 10 files.](images/before-after.svg)
 
-There are two separate tests.
+There are three separate tests. The third is the one that matters most.
 
 **Test 1: does it match questions to the right answers?**
 Checked against 35 labelled questions in the sample tender.
@@ -156,18 +161,47 @@ reference number, not by counting.
 | Worked out what kind of document it was | 78% (7/9) |
 | Contracts correctly turned away | 2/2 |
 
+**Test 3: can it read tender documents it has never seen?**
+Twelve more files, chosen by a fixed rule from December 2026 notices before any
+was opened. Each was read and labelled before the tool was run on it, the
+labels were committed, and the tool was then run once with no changes.
+
+| Measure | Result |
+|---|---|
+| Real questions found | 44% (55/125) |
+| Average per document | 22% |
+| Documents where it found every question | 1 of 10 |
+| Documents where it found none | 7 of 10 |
+| When it says something is a question, it's right | 96% (55/57) |
+| Questions invented from files that have none | 0 |
+| Worked out what kind of document it was | 82% (9/11) |
+
+What this shows: it reads questions that carry a reference number in a table,
+or a "Question 1" label. It found 11 of 11 in an NHS tender laid out that way.
+It finds almost nothing when the questions are plain sentences, headings or
+rows with no number, which is how most of the small-council tenders in this
+batch were written. When it does report a question it is nearly always a real
+one, and it does not make questions up.
+
 [CALIBRATION.md](CALIBRATION.md) covers the four times a figure on this page
-turned out to be wrong, what caused each, and what fixed it.
+turned out to be wrong, what caused each, and what fixed it, and part 5 gives
+the unseen-file test in full.
 
 ### The fine print
 
 - **Test 2 is marked on the files it was fixed against.** The reading code was
   changed while looking at these nine files, then scored on the same nine.
-  Before those changes it found 10 of the 29. It has not been run on files it
-  has never seen, so read 100% as "works on the layouts it was built for".
-- **The 29 questions come from two documents.** Three tenders is a small test.
-- **One layout doesn't work at all.** Some tenders list what to send in as
-  plain headings with no question numbers. The tool finds none of them.
+  Before those changes it found 10 of the 29. Read its 100% as "works on the
+  layouts it was built for". Test 3 is the honest measure.
+- **Test 3 is one batch of twelve files.** Half of its 125 questions are in one
+  document. That is why the per-document average (22%) is given beside the
+  overall figure (44%).
+- **Some test 3 labels are judgement calls.** Three documents could fairly be
+  labelled differently. Leaving them out moves the overall figure from 44% to
+  50%. The labels were fixed before the tool ran and were not changed after.
+- **Questions with no number are mostly missed.** Plain-sentence prompts,
+  headings with no reference, and two-column forms are not read. The code has
+  not been changed since test 3, so this is how it stands.
 - **Two files are sorted wrongly.** Both are information documents it calls
   question sets. It then finds no questions in them, so the cost is a wasted
   look.
@@ -189,11 +223,12 @@ python3 calibrate.py                                        # test 1, held out
 python3 -m unittest discover tests                          # checks the figures on this page
 ```
 
-Test 2 needs the real files. Download them by hand from the links in
-[real/SOURCES.md](real/SOURCES.md) into `real/docs/`, then:
+Tests 2 and 3 need the real files. Download them by hand from the links in
+[real/SOURCES.md](real/SOURCES.md), then:
 
 ```bash
-python3 evaluate_ingest.py real/docs real/ground_truth.json
+python3 evaluate_ingest.py real/docs real/ground_truth.json                  # test 2
+python3 evaluate_ingest.py real/unseen/docs real/unseen/ground_truth.json    # test 3
 ```
 
 </details>
@@ -201,8 +236,9 @@ python3 evaluate_ingest.py real/docs real/ground_truth.json
 ## How this was built
 
 I built this with Claude Code. I set the problem and the direction and chose
-what to test it against. The model wrote the code. I checked the 35 sample labels myself. The answer key for the
-real files was made with Claude by reading each document in full.
+what to test it against. The model wrote the code. I checked the 35 sample labels myself. The answer keys for the
+real files in tests 2 and 3 were made with Claude by reading each document in
+full, and for test 3 before the tool was run.
 
 ## What's in the box
 
@@ -218,7 +254,8 @@ real files was made with Claude by reading each document in full.
 | `sample_itt.md` | The made-up sample tender. ITT stands for Invitation to Tender |
 | `answer_library.json` | 18 sample past answers |
 | `gold_labels.json` | The 35 labels for test 1 |
-| `real/ground_truth.json` | What each of the nine real files is, and which questions it has |
+| `real/ground_truth.json` | Test 2: what each of the nine real files is, and which questions it has |
+| `real/unseen/` | Test 3: how the twelve unseen files were chosen, and their answer key |
 | `real/SOURCES.md` | Where to download the real files |
 | `triage_report.md`, `triage_report.html` | The sample report |
 | `CALIBRATION.md` | How each figure was measured, and the four times one was wrong |

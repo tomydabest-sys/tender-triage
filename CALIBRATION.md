@@ -381,4 +381,105 @@ Not far yet, and the 100% least of all.
 
 The test that would mean something is a batch of documents the code has never
 been run on, labelled before the tool sees them, run once, and reported
-whatever the result. That has not been done.
+whatever the result. Part 5 is that test.
+
+---
+
+# Part 5 — the unseen-file test
+
+Parts 2 and 4 both scored the parser on documents it had been fixed against.
+This part does not.
+
+## Method
+
+1. **Selection by rule.** Contracts Finder search, tender stage, published 1 to
+   21 December 2026, first 100 results in publication order. One notice per
+   buyer, skipping the six buyers from the earlier test. Up to two PDF or Word
+   attachments per notice, in listed order, stopping at twelve files. The rule
+   was applied before any document was opened and is saved in
+   `real/unseen/selection.json`.
+2. **Labels first.** Each document was read in full and labelled: what it is,
+   and every item a bidder must respond to. Questions with a reference are
+   listed by reference. Questions without one are listed with a phrase from the
+   question, and an extracted requirement is credited to at most one of them.
+3. **Committed before the run.** The labels and the scoring code were committed
+   to this repository before the tool was run on any of the twelve. No
+   extraction or matching code changed in that commit or afterwards.
+4. **One run.** The output below is that run.
+
+## Result
+
+| Document | What it is | Questions | Found |
+|---|---|---|---|
+| NHS trust signage tender | Instructions with 11 labelled questions | 11 | 11 |
+| NCFE request for information | Numbered questions and capability tables | 50 | 31 |
+| National Trust tender | Bullets, then a pass/fail question table | 21 | 13 |
+| Youth Futures Foundation tender | Five numbered points in a brief | 5 | 0 |
+| Oswestry application form | Unnumbered prompts as sentences | 12 | 0 |
+| Oswestry tender pack | Table of mandatory submission rows | 8 | 0 |
+| Seaford application form | Question tables with no references | 9 | 0 |
+| Seaford contract specification | Restates three quality questions | 3 | 0 |
+| Palladium response form | Two-column form, prompt in right cell | 3 | 0 |
+| Brockworth tender | Four documents in one file, price only | 3 | 0 |
+| Palladium request for quotation | Terms of reference, no questions | 0 | 0 |
+| Brockworth appendix | Two aerial photographs | 0 | 0 |
+
+| | |
+|---|---|
+| Recall, all questions pooled | **44%** (55/125) |
+| Recall, per document, each weighted equally | **22%** over 10 documents |
+| Precision | 96% (55/57) |
+| Phantom requirements from documents with no questions | 0 |
+| Classification accuracy | 82% (9/11, the composite file not scored) |
+
+For comparison, the same code scores 100% (29/29) on the nine documents it was
+fixed against. The gap between 100% and 44% is the size of the in-sample
+effect, and the reason parts 2 and 4 could not be trusted on their own.
+
+## What it found and what it missed
+
+**It reads questions that carry a reference.** The 55 it found are all either
+table rows with a reference in the first column or paragraphs labelled
+"Question 1". On the signage tender, laid out that way throughout, it found all
+eleven, including three different questions that share the number 1.
+
+**It misses nearly everything else.** Of the 70 missed:
+
+- 19 in the NCFE document are numbered questions in running text ("9.1.1.
+  Please provide..."). The numbered-paragraph strategy only accepts two-part
+  numbers, and is never reached once a question table has been found.
+- 8 in the National Trust document: five bullets with no reference, and three
+  table questions lost where the table crosses a page.
+- 43 across seven documents are questions with no reference at all: prompts as
+  plain sentences, question tables without a reference column, two-column
+  forms, and one list numbered 5 to 9.
+
+**It does not invent.** Two extracted items were not questions (a version
+number and a section heading in the NCFE document). Nothing was extracted from
+the documents that contain no questions, and no contract was mined.
+
+**Two classification errors.** A tender brief and a short tender pack were
+called information documents, so the tool would have told a bid team there was
+nothing in them to answer.
+
+## How far to trust it
+
+- **One batch of twelve files from three weeks of notices.** A different month
+  would give a different mix. The direction is clear; the second digit is not.
+- **Pooled recall is dominated by one document.** The NCFE file holds 50 of the
+  125 questions. Per document, the tool found everything once, something twice
+  and nothing seven times.
+- **Three labels are judgement calls**, made before the run and not changed
+  since: the Seaford specification (restates questions answered elsewhere),
+  the Oswestry tender pack (mandatory submission rows counted as items) and the
+  Brockworth file (a price-only form counted as three items). Excluding all
+  three gives 50% pooled (55/111) and 32% per document.
+- **The labels were made by the same model that wrote the code**, reading the
+  documents before the run. They are item by item and public, so they can be
+  checked, but they are not a second person's labels.
+
+## What has not been done
+
+The parser has not been changed in response to this test. Doing so and scoring
+it again on these twelve files would repeat the mistake this part was written
+to correct. Any further work on extraction needs a fresh unseen batch.
