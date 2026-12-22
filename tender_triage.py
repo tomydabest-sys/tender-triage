@@ -99,15 +99,15 @@ STOPWORDS = {
     "max", "words", "weighted", "pass", "fail", "section", "please",
 }
 
-# Calibrated against a manually labelled pass over the sample ITT (see
-# CALIBRATION.md). The first pass used raw token overlap and claimed 74% of the
-# document was reusable; manual review showed that was mostly common bid
-# vocabulary matching across unrelated subject areas. These thresholds, plus the
-# distinctive-token floor and the subject-area gate below, are set to minimise
-# false REUSE — a wrongly confident match is worse than a flagged gap, because
-# the gap gets written and the false match gets shipped.
-REUSE_STRONG = 0.50     # Lift and edit
-REUSE_PARTIAL = 0.30    # Useful starting point only
+# Set by calibrate.py against the manual labels (see CALIBRATION.md, part 3).
+# History: the first pass used raw token overlap and claimed 74% of the document
+# was reusable, mostly on shared bid vocabulary. The second fixed that but gave
+# zero weight to requirement words missing from the library, so 8 of 13 real
+# gaps were reported as PARTIAL. These values are for the current scoring, where
+# unseen words carry full weight. They are fitted to 35 labels on one document:
+# run calibrate.py for the leave-one-out figures before trusting them elsewhere.
+REUSE_STRONG = 0.31     # Lift and edit
+REUSE_PARTIAL = 0.16    # Useful starting point only
 MIN_DISTINCTIVE_REUSE = 2    # Subject-specific matched tokens required to call it reusable
 MIN_DISTINCTIVE_PARTIAL = 1  # ...and to call it a usable starting point
 CROSS_AREA_PENALTY = 0.45  # Applied when answer and requirement sit in different areas
@@ -136,7 +136,14 @@ def build_idf(documents):
     for doc in documents:
         for token in set(doc):
             df[token] += 1
-    return {token: max(0.0, math.log(n / (1 + count))) for token, count in df.items()}
+    idf = {token: max(0.0, math.log(n / (1 + count))) for token, count in df.items()}
+    # A requirement word that appears nowhere in the library is the strongest
+    # evidence there is that no stored answer covers it, so it gets the maximum
+    # weight (df = 0). It used to get zero, which meant a requirement made mostly
+    # of unseen words was scored only on the one or two common words it shared
+    # with an answer, and came out as fully covered. See CALIBRATION.md, part 3.
+    idf["__unseen__"] = math.log(n) if n > 1 else 0.0
+    return idf
 
 
 def distinctive(tokens, idf, cutoff):
@@ -225,6 +232,18 @@ def parse_requirements(text):
 # Matching
 # ---------------------------------------------------------------------------
 
+def decide(score, hits, reuse_at=None, partial_at=None):
+    """Turn a match score into a verdict. The thresholds are arguments so that
+    calibrate.py can test other values against the same rule the tool uses."""
+    reuse_at = REUSE_STRONG if reuse_at is None else reuse_at
+    partial_at = REUSE_PARTIAL if partial_at is None else partial_at
+    if score >= reuse_at and hits >= MIN_DISTINCTIVE_REUSE:
+        return "REUSE"
+    if score >= partial_at and hits >= MIN_DISTINCTIVE_PARTIAL:
+        return "PARTIAL"
+    return "GAP"
+
+
 def match_answers(requirements, library):
     answers = library["answers"]
     answer_tokens = [tokenise(a["title"] + " " + a["text"] + " " + " ".join(a["tags"]))
@@ -261,12 +280,7 @@ def match_answers(requirements, library):
         scored.sort(key=lambda row: row[0], reverse=True)
         best_score, best_hits, best_cross, best_answer = scored[0]
 
-        if best_score >= REUSE_STRONG and best_hits >= MIN_DISTINCTIVE_REUSE:
-            status = "REUSE"
-        elif best_score >= REUSE_PARTIAL and best_hits >= MIN_DISTINCTIVE_PARTIAL:
-            status = "PARTIAL"
-        else:
-            status = "GAP"
+        status = decide(best_score, best_hits)
 
         req["status"] = status
         req["reuse_score"] = round(best_score, 3)
@@ -291,8 +305,11 @@ def summarise(requirements):
     passfail_gaps = [r for r in requirements
                      if r["scoring"] == "Pass/Fail" and r["status"] == "GAP"]
 
+    total_weight = sum(r["weight_pct"] or 0 for r in requirements)
+
     return {
         "total_requirements": total,
+        "total_scored_weight_pct": round(total_weight, 1),
         "reuse": counts["REUSE"],
         "partial": counts["PARTIAL"],
         "gap": counts["GAP"],
@@ -300,6 +317,11 @@ def summarise(requirements):
         "scored_weight_covered_pct": round(covered_weight, 1),
         "scored_weight_at_risk_pct": round(gap_weight, 1),
         "passfail_gaps": [r["ref"] for r in passfail_gaps],
+        # Tenders that score each question out of a number of marks instead of
+        # giving it a percentage.
+        "total_marks": sum(r.get("max_score") or 0 for r in requirements),
+        "marks_at_risk": sum(r.get("max_score") or 0 for r in requirements
+                             if r["status"] == "GAP"),
     }
 
 
@@ -310,10 +332,14 @@ def render_report(requirements, summary, source_name):
                  f"{summary['reuse']} answerable from existing material "
                  f"({summary['reuse_pct']}%), {summary['partial']} partially, "
                  f"{summary['gap']} with no usable source.\n")
-    lines.append(f"- Scored weighting covered by reusable answers: "
-                 f"**{summary['scored_weight_covered_pct']}%**")
-    lines.append(f"- Scored weighting with no source material: "
-                 f"**{summary['scored_weight_at_risk_pct']}%**")
+    if summary["total_scored_weight_pct"]:
+        lines.append(f"- Scored weighting covered by reusable answers: "
+                     f"**{summary['scored_weight_covered_pct']}%**")
+        lines.append(f"- Scored weighting with no source material: "
+                     f"**{summary['scored_weight_at_risk_pct']}%**")
+    if summary["total_marks"]:
+        lines.append(f"- Marks with no source material: "
+                     f"**{summary['marks_at_risk']} of {summary['total_marks']}**")
     if summary["passfail_gaps"]:
         lines.append(f"- Pass/Fail requirements with no source material: "
                      f"**{', '.join(summary['passfail_gaps'])}** "
@@ -376,8 +402,13 @@ def main():
             print(f"  {evidence.get('reason')}")
         return 2
     if not extracted:
-        print(f"{itt_path.name}: classified as a question set, but no requirements "
-              f"could be extracted. Structure not recognised.")
+        if evidence.get("question_index_rows"):
+            print(f"{itt_path.name}: lists {evidence['question_index_rows']} questions by "
+                  f"reference and title only. The questions themselves are in another "
+                  f"document in the pack, usually the response form. Triage that one.")
+        else:
+            print(f"{itt_path.name}: classified as a question set, but no requirements "
+                  f"could be extracted. Structure not recognised.")
         return 2
 
     requirements = match_answers(extracted, library)
@@ -396,7 +427,13 @@ def main():
     print(f"  REUSE   {summary['reuse']:>3}  ({summary['reuse_pct']}%)")
     print(f"  PARTIAL {summary['partial']:>3}")
     print(f"  GAP     {summary['gap']:>3}")
-    print(f"Scored weighting with no source material: {summary['scored_weight_at_risk_pct']}%")
+    if summary["total_scored_weight_pct"]:
+        print(f"Scored weighting with no source material: "
+              f"{summary['scored_weight_at_risk_pct']}% "
+              f"(of {summary['total_scored_weight_pct']}% found in the document)")
+    if summary["total_marks"]:
+        print(f"Marks with no source material: {summary['marks_at_risk']} "
+              f"of {summary['total_marks']}")
     if summary["passfail_gaps"]:
         print(f"Pass/Fail gaps: {', '.join(summary['passfail_gaps'])}")
     print("\nWritten: triage_output.json, triage_report.md")

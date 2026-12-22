@@ -8,8 +8,12 @@ it was measured is visible.
 
 All 35 requirements in the sample ITT were read by hand against the 18-answer
 library and labelled REUSE / PARTIAL / GAP before the scoring was tuned
-(`gold_labels.json`). The labels were not edited afterwards, so the evaluation
-is not fitted to the result it reports.
+(`gold_labels.json`). The labels were not edited afterwards.
+
+The thresholds, however, were chosen using those same labels. Every figure in
+parts 1 and 3 that comes from `evaluate.py` is therefore in-sample: it says how
+well the thresholds fit these 35 requirements, not how they would do on the next
+tender. Part 3 adds a leave-one-out estimate to put a number on that difference.
 
 `evaluate.py` scores the tool output against those labels. The metric that
 matters is **precision on REUSE**: of the answers the tool tells the bid team to
@@ -42,7 +46,7 @@ The cause was the IDF form. `n / (1 + df)` still gives weight near 1 to a word
 appearing in most answers, so a match could be carried entirely by bid
 boilerplate. With short questions there was little else to outvote it.
 
-## Version 2 — current
+## Version 2 — superseded by part 3
 
 Three changes:
 
@@ -75,9 +79,9 @@ answer for lifecycle refresh scheduling. Manual review called that partial rathe
 than full coverage. It is a disagreement about depth, not subject, so it costs an
 edit rather than a miss.
 
-PARTIAL remains deliberately noisy: 8 true gaps land there. That is the intended
-direction of error — PARTIAL means "a human should look", and the cost of being
-wrong is one person reading one question.
+At the time this was written off as acceptable: "PARTIAL remains deliberately
+noisy: 8 true gaps land there. That is the intended direction of error." That
+judgement was wrong, and part 3 explains why and what replaced it.
 
 ## What this does not yet do
 
@@ -91,6 +95,12 @@ wrong is one person reading one question.
 ---
 
 # Part 2 — the real-document test
+
+> **The results in this part are withdrawn.** The ground truth they were scored
+> against was wrong, in the tool's favour. Part 4 sets out what was wrong and
+> gives the corrected figures. The text below is kept as it was written in
+> October 2026, because the two parser failures it describes were real and the
+> fixes are still in the code.
 
 The calibration above was done against one synthetic Markdown file with tidy
 numbered questions. That file was written to be parseable, which made the
@@ -166,3 +176,209 @@ out of 59. That is not a failure — the library holds IT reseller answers and
 that tender is for a musical instrument finance scheme. The tool is correctly
 reporting that this bid cannot be built from this answer bank. Reuse rate is a
 property of the pairing, not a score the tool is trying to maximise.
+
+---
+
+# Part 3 — the gaps the tool was hiding
+
+## What was wrong
+
+Version 2 was tuned for one number, REUSE precision, and it got there. The
+number it was not held to was the one the README leads with: which requirements
+have nothing behind them.
+
+| Version 2 on the sample ITT | manual labels | tool |
+|---|---|---|
+| Requirements with no source answer | 13 | 5 |
+| Scored weighting with no source answer | 30% | 18% |
+| Pass/Fail requirements with no source answer | 5 | 1 |
+
+Eight of the thirteen real gaps were reported as PARTIAL, "a useful starting
+point exists". Four of those eight were Pass/Fail: company registration (1.4),
+the Modern Slavery Act statement (1.6), the pricing schedule (6.1) and
+acceptance of terms (6.4). The report told the bid team that one Pass/Fail
+question had no answer on file when five did. GAP recall was 5/13, 38%.
+
+Part 1 called this "the intended direction of error". It is not. A gap filed as
+PARTIAL drops out of the at-risk weighting and out of the Pass/Fail warning,
+which are the two figures a bid manager reads first.
+
+## Cause
+
+Six of the eight had a score of exactly 0.450, which is 1.0 multiplied by the
+cross-area penalty. A raw score of 1.0 means "every word of this requirement is
+covered by the answer", for requirements the library plainly does not cover.
+
+The similarity score is IDF-weighted coverage of the requirement's words. Words
+that appear nowhere in the answer library were given a weight of zero. So for
+"confirm your organisation's registered office, company registration number",
+the words that make it a company-registration question (registered, office,
+registration) were ignored, and the score was computed only over the few generic
+words that did appear in the library. One shared word was enough to produce
+full coverage.
+
+The logic was backwards. A requirement word that no stored answer contains is
+the strongest evidence available that no stored answer covers it.
+
+## Fix
+
+Unseen words now take the weight the IDF formula gives a word with document
+frequency zero, `log(n)`, the maximum. This is one line, and it follows from the
+formula rather than from the labels.
+
+It changes the scale of every score, so the two thresholds had to be set again.
+`calibrate.py` does that against a cost table written down before fitting (a gap
+called REUSE costs 10, a gap called PARTIAL 2, a missed reuse 1 or 2), and
+reports the result two ways.
+
+| | v2 | v3, in-sample | v3, leave-one-out |
+|---|---|---|---|
+| REUSE precision | 95% (19/20) | 100% (19/19) | 95% (19/20) |
+| REUSE recall | 95% (19/20) | 95% (19/20) | 95% (19/20) |
+| GAP precision | 100% (5/5) | 100% (13/13) | 100% (12/12) |
+| GAP recall | 38% (5/13) | 100% (13/13) | 92% (12/13) |
+| Real gaps called REUSE | 0 | 0 | 0 |
+
+Thresholds moved from 0.50 / 0.30 to 0.31 / 0.16. The distinctive-token floor
+and the cross-area penalty are unchanged.
+
+One correction to the sample itself was made at the same time: its question
+weightings added up to 123%, which no real ITT would. One point was taken off
+each of the 23 questions weighted 3% or more, so they now total 100%. No
+question text and no label changed, and weightings play no part in matching.
+The weighting figures in the table above use the corrected values.
+
+## How far to trust it
+
+The leave-one-out column is the one to quote. It is still generous:
+
+- It re-fits only the two thresholds. The scoring formula, the token floor and
+  the penalty were all designed while looking at this document.
+- The sample ITT and the answer library were written by the same person, so
+  they share vocabulary in a way a real tender and a real answer bank would not.
+- 35 labels. One requirement moving is three percentage points.
+- The margin between the highest-scoring gap (0.147) and the lowest-scoring
+  partial (0.175) is thin. On a second document that boundary will move.
+
+What would settle it is a second tender, labelled by someone who has not seen
+the scores, against a real answer bank. That has not been done.
+
+---
+
+# Part 4 — the October ground truth was wrong
+
+Before publishing, the real documents were downloaded again and each one was
+read in full, so that extraction could be scored question by question instead
+of by totals. The October ground truth did not survive that.
+
+## What was wrong with it
+
+1. **Two of the ten documents were not documents.** `mod_supply.pdf` and
+   `chemonics.docx` were Contracts Finder's 403 error page saved under a PDF and
+   a Word filename. Both were labelled UNREADABLE and counted as two correct
+   classifications. "70% on ten documents" was five right out of eight.
+2. **The Creative United ITT was labelled with 10 questions. It has 17**
+   (B1 to B8, C1 to C4, D1, E1, E2, F1, F2).
+3. **The Leicester College pair was labelled the wrong way round.** The response
+   form, which holds all twelve questions, was labelled as containing none. The
+   specification, which only names the twelve in a scoring table, was labelled
+   as the question set. The tool had extracted the twelve titles from the
+   scoring table and nothing from the form, and the labels matched the tool.
+4. **The evaluation brief was labelled as prose with no structure.** It lists
+   what suppliers must submit under six headings.
+5. **Recall was a comparison of totals.** Finding 59 items where 59 exist scored
+   as perfect whether or not they were the right 59.
+
+Points 1 and 5 were known and were stated in the README's fine print at the
+time. Points 2, 3 and 4 were not known to anyone until the documents were read
+again.
+
+The common cause: the ground truth was written in the same session as the
+parser, with the tool's output in view, and was not checked against the
+documents independently. A test labelled that way measures agreement with the
+tool, not accuracy.
+
+## What the October code scores against corrected labels
+
+Nine documents (the response template used in October could not be obtained
+again and is excluded; see `real/SOURCES.md`). Run with the code as it stood in
+October.
+
+| | reported in October | corrected |
+|---|---|---|
+| Requirement recall | 99% (80/81, by count) | **34%** (10/29, by reference) |
+| Evaluation brief, six unnumbered items | not counted | 0 of 6 |
+| Phantom requirements | 1 | **12** (the Leicester scoring-table titles) |
+| Classification accuracy | 70% (7/10) | 78% (7/9) |
+| Contracts refused | 2/2 | 2/2 |
+
+One caveat on the comparison: the documents were downloaded again in December,
+so they are the same notices but not guaranteed to be byte-for-byte the same
+files, and the PDF library may have changed version. The 34% is what the
+October code does on the documents as they are now.
+
+## What was failing
+
+**Tables split by section and by page.** The Creative United questions sit in
+five section tables on pages 20 to 25 of a PDF. Page breaks cut them into
+smaller pieces, several with one or two questions and no header row, and with
+three, five or seven columns depending on how merged cells fell. The parser accepted a
+table only if it held at least three question references, so it took the two
+largest pieces and dropped the rest: 9 of 17 found.
+
+**Questions in their own boxes.** The Leicester form gives each question a box.
+Q1A to Q2 are written inside a one-cell table. Q3 to Q10 are a heading
+("Q3. Geographical Scope") with the question in a table beneath. The parser
+read paragraphs and tables separately, discarded one-row tables, and so never
+saw a heading next to its box: 1 of 12 found.
+
+**A scoring summary mistaken for the questions.** The Leicester specification
+has a table of reference, title and maximum score. It looks exactly like a
+question table and contains no questions: 12 phantom requirements.
+
+## What changed
+
+1. Once a document is known to contain a question table, any other table with a
+   question reference beside a cell of text is treated as part of it, whatever
+   its column count. A reference-less first row is joined to the question above.
+2. Word documents are read in document order, so a labelled heading is tied to
+   the box that follows it, and a question inside its own box is read whole.
+3. A table whose rows never ask for anything and are mostly under 60 characters
+   is treated as an index. It is not extracted, and the tool says the questions
+   are in another document.
+
+Smaller changes made alongside: each question's maximum marks are kept, and
+"not scored" is no longer reported as Pass/Fail.
+
+## Result on the same nine documents
+
+| | October code | current code |
+|---|---|---|
+| Recall, by reference | 34% (10/29) | 100% (29/29) |
+| Precision, by reference | 100% (10/10) | 100% (29/29) |
+| Evaluation brief, six unnumbered items | 0 of 6 | 0 of 6 |
+| Phantom requirements | 12 | 0 |
+| Classification accuracy | 7/9 | 7/9 |
+| Contracts refused | 2/2 | 2/2 |
+
+## How far to trust it
+
+Not far yet, and the 100% least of all.
+
+- **It is in-sample.** The three fixes were written while looking at these nine
+  documents and then scored on the same nine. That is what part 2 did, and it
+  is how part 2 came to report 99%.
+- **Three tenders.** The 29 scored questions come from two documents. Any
+  format not represented here is untested.
+- **One format is known not to work.** The evaluation brief states its response
+  requirements as unnumbered headings. There is no strategy for that, and it
+  scores 0 of 6.
+- **Classification was left alone.** Both errors are documents wrongly called
+  question sets from which nothing is then extracted. The cost is an
+  unnecessary look, but it is 2 wrong out of 9.
+- **The labels were made by the same process as the code.** They have now been
+  made by reading the documents, and are item by item, but they are not blind.
+
+The test that would mean something is a batch of documents the code has never
+been run on, labelled before the tool sees them, run once, and reported
+whatever the result. That has not been done.
