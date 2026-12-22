@@ -102,5 +102,32 @@ class RealDocuments(unittest.TestCase):
             self.assertEqual((verdict, refs), ("CONTRACT", []))
 
 
+UNSEEN = ROOT / "real" / "unseen"
+
+
+@unittest.skipUnless((UNSEEN / "docs" / "ncfe_rfi.pdf").exists(),
+                     "unseen-test documents not downloaded, see real/SOURCES.md")
+class UnseenFiles(unittest.TestCase):
+    """Pins the published unseen-file result. If extraction changes, this fails,
+    and the README figure has to be re-measured on a fresh batch, not edited."""
+
+    def test_published_result_still_holds(self):
+        import contextlib, io
+        import evaluate_ingest
+        out = io.StringIO()
+        argv = sys.argv
+        sys.argv = ["evaluate_ingest.py", str(UNSEEN / "docs"),
+                    str(UNSEEN / "ground_truth.json")]
+        try:
+            with contextlib.redirect_stdout(out):
+                evaluate_ingest.main()
+        finally:
+            sys.argv = argv
+        text = out.getvalue()
+        self.assertIn("recall 55/125 = 44%", text)
+        self.assertIn("precision 55/57 = 96%", text)
+        self.assertIn("Classification accuracy : 9/11", text)
+
+
 if __name__ == "__main__":
     unittest.main()
