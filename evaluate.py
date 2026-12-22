@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """
-evaluate.py — score the triage output against hand-written labels.
+evaluate.py — score the triage output against the manual labels.
+
+These figures are in-sample: the thresholds were fitted to the same labels.
+calibrate.py reports the leave-one-out figures.
 
 The point of this file: a reuse recommendation is only worth anything if its
 precision is known. A tool that says 'reuse this answer' and is wrong a quarter
@@ -65,6 +68,25 @@ def main():
     if source_total:
         print(f"Correct source  : {source_correct}/{source_total} = "
               f"{source_correct/source_total:.0%}   (right answer, not just right verdict)")
+
+    # The second thing a bid team needs: is the gap list complete? A gap reported
+    # as PARTIAL looks like it has a starting point when it has none, and drops
+    # out of the "no source material" weighting in the summary.
+    gap_tp = matrix["GAP"]["GAP"]
+    predicted_gap = sum(matrix[g]["GAP"] for g in ORDER)
+    actual_gap = sum(matrix["GAP"][p] for p in ORDER)
+    if predicted_gap:
+        print(f"GAP precision   : {gap_tp}/{predicted_gap} = {gap_tp/predicted_gap:.0%}"
+              "   (of the gaps it reported, how many genuinely were)")
+    if actual_gap:
+        print(f"GAP recall      : {gap_tp}/{actual_gap} = {gap_tp/actual_gap:.0%}"
+              "   (of the genuine gaps, how many it reported as gaps)")
+
+    true_weight = sum((predicted[ref]["weight_pct"] or 0) for ref, t in gold.items()
+                      if t["label"] == "GAP" and ref in predicted)
+    tool_weight = sum((r["weight_pct"] or 0) for ref, r in predicted.items()
+                      if ref in gold and r["status"] == "GAP")
+    print(f"Scored weight with no source: manual {true_weight:.1f}%, tool {tool_weight:.1f}%")
 
     # The expensive error: telling the bid team an answer exists when it does not.
     false_reuse = sum(matrix[g]["REUSE"] for g in ORDER if g != "REUSE")

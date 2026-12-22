@@ -37,10 +37,16 @@ warnings.filterwarnings("ignore")
 class Doc:
     """Paragraphs and tables, however the file stored them."""
 
-    def __init__(self, name, paragraphs, tables):
+    def __init__(self, name, paragraphs, tables, blocks=None):
         self.name = name
         self.paragraphs = [p for p in paragraphs if p.strip()]
         self.tables = tables          # list of list-of-rows, each row a list of cells
+        # The same content in reading order: ("p", text) for a paragraph and
+        # ("t", text) for a whole table. Word response forms put each question in
+        # its own box, so which table follows which heading matters. Formats that
+        # do not keep that order (PDF, text) fall back to one block per line.
+        self.blocks = blocks if blocks is not None else [("p", p) for p in self.paragraphs]
+        self.question_index_rows = 0  # set by find_question_tables
 
     @property
     def text(self):
@@ -71,21 +77,41 @@ def _load_pdf(path):
             paragraphs.extend((page.extract_text() or "").splitlines())
             for raw in page.extract_tables() or []:
                 rows = [[(c or "").strip().replace("\n", " ") for c in row] for row in raw]
-                if len(rows) > 1:
+                if rows:
                     tables.append(rows)
     return Doc(path.name, paragraphs, tables)
 
 
 def _load_docx(path):
     import docx
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+
     document = docx.Document(path)
-    paragraphs = [p.text for p in document.paragraphs]
-    tables = []
-    for table in document.tables:
-        rows = [[c.text.strip().replace("\n", " ") for c in r.cells] for r in table.rows]
-        if len(rows) > 1:
-            tables.append(rows)
-    return Doc(path.name, paragraphs, tables)
+    paragraphs, tables, blocks = [], [], []
+    # Walk the body in document order rather than taking all paragraphs and then
+    # all tables, so a heading can be tied to the question box beneath it.
+    for child in document.element.body.iterchildren():
+        kind = child.tag.rsplit("}", 1)[-1]
+        if kind == "p":
+            text = Paragraph(child, document).text
+            paragraphs.append(text)
+            if text.strip():
+                blocks.append(("p", text.strip()))
+        elif kind == "tbl":
+            table = Table(child, document)
+            rows = [[c.text.strip().replace("\n", " ") for c in r.cells] for r in table.rows]
+            if rows:
+                tables.append(rows)
+            lines = []
+            for r in table.rows:
+                for c in r.cells:              # merged cells repeat, so drop repeats
+                    for line in c.text.splitlines():
+                        if line.strip() and (not lines or lines[-1] != line.strip()):
+                            lines.append(line.strip())
+            if lines:
+                blocks.append(("t", "\n".join(lines)))
+    return Doc(path.name, paragraphs, tables, blocks)
 
 
 # ---------------------------------------------------------------------------
@@ -139,6 +165,7 @@ def classify_document(doc):
         "contract_density_per_1k": round(contract_density, 2),
         "question_density_per_1k": round(question_density, 2),
         "question_table_found": has_matrix,
+        "question_index_rows": doc.question_index_rows,
     }
 
     # A question matrix is near-conclusive: contracts do not contain one.
@@ -179,8 +206,12 @@ def find_question_tables(doc):
     re-stating its own header. Returning only the largest table lost most of the
     document, so every qualifying table is collected and the results merged.
     """
-    found = []
+    found, leftover = [], []
+    doc.question_index_rows = 0
     for table in doc.tables:
+        if len(table) < 2:
+            leftover.append(table)
+            continue
         header = [c.lower() for c in table[0]]
         joined = " ".join(header)
         # A header naming both columns is the clean case. Many real tables carry a
@@ -197,6 +228,7 @@ def find_question_tables(doc):
                 id_col = idx
                 break
         if id_col is None:
+            leftover.append(table)
             continue
         # Reject the scoring rubric: a column headed "score" is a mark scale, not
         # a question reference, however much its rows look like IDs.
@@ -218,8 +250,63 @@ def find_question_tables(doc):
         text_col = max(widths, key=widths.get)
         if widths[text_col] < 25:          # too narrow to be question text
             continue
+        # A scoring summary lists each question by reference and title
+        # ("Q3 | Geographical Scope | 5") without stating it. Extracting those
+        # gives a work queue of titles. The same test the other strategies use
+        # applies: a question has to ask for something, or at least be long
+        # enough to be a statement of what is wanted.
+        bodies = sorted(len(row[text_col]) for row in table[1:]
+                        if id_col < len(row) and text_col < len(row)
+                        and QUESTION_ID.match(row[id_col].strip()))
+        asks = any(ASKS.search(row[text_col]) for row in table[1:]
+                   if id_col < len(row) and text_col < len(row)
+                   and QUESTION_ID.match(row[id_col].strip()))
+        if bodies and not asks and bodies[len(bodies) // 2] < 60:
+            doc.question_index_rows += len(bodies)
+            continue
         score_col = next((i for i, h in enumerate(header) if SCORE_COLUMN.search(h)), None)
         found.append((table, id_col, text_col, score_col))
+
+    # Second pass. A PDF breaks one question set into a table per section and
+    # again at every page break. The pieces often hold one or two questions, no
+    # header row, and a different column count from the table they continue,
+    # because merged cells are split differently on each page. They fail the
+    # three-reference test above on their own. Once a document is known to
+    # contain a question table, any other table with at least one question
+    # reference beside a cell of text is treated as part of it.
+    if found:
+        for table in leftover:
+            width = max(len(row) for row in table)
+            for id_col in range(width):
+                rows = [row for row in table if id_col < len(row)
+                        and QUESTION_ID.match(row[id_col].strip())]
+                if not rows:
+                    continue
+                widths = {idx: max((len(row[idx]) for row in rows if idx < len(row)), default=0)
+                          for idx in range(width) if idx != id_col}
+                text_col = max(widths, key=widths.get) if widths else None
+                if text_col is not None and widths[text_col] >= 15:
+                    found.append((table, id_col, text_col, None))
+                break
+
+    # A table with no reference at all can still be the tail of the question
+    # above it: one cell of text, then the section's score rows. It is only
+    # taken when the table immediately before it is a question table.
+    order = {id(table): idx for idx, table in enumerate(doc.tables)}
+    if found:
+        taken = {id(item[0]) for item in found}
+        for table in leftover:
+            idx = order[id(table)]
+            if id(table) in taken or idx == 0 or id(doc.tables[idx - 1]) not in taken:
+                continue
+            filled = [i for i, c in enumerate(table[0]) if c.strip()]
+            if len(filled) == 1 and filled[0] > 0 and len(table[0][filled[0]].strip()) >= 15:
+                found.append((table, 0, filled[0], None))
+                taken.add(id(table))
+
+    # Back into document order, so a row that continues the previous page's
+    # question can be joined to it.
+    found.sort(key=lambda item: order[id(item[0])])
     return found or None
 
 
@@ -227,12 +314,18 @@ def extract_from_table(doc):
     tables = find_question_tables(doc)
     if not tables:
         return []
-    requirements, seen = [], set()
+    pending, seen = [], set()
     for table, id_col, text_col, score_col in tables:
-        for row in table:
+        for position, row in enumerate(table):
             if id_col >= len(row) or text_col >= len(row):
                 continue
             ref, body = row[id_col].strip(), row[text_col].strip()
+            # The first row of a table with no reference and some text is the
+            # rest of a question cut off by a page break. Join it to that question.
+            if position == 0 and not ref and len(body) >= 15 and pending:
+                if not any(c.strip() for i, c in enumerate(row) if i != text_col):
+                    pending[-1][1] += " " + body
+                continue
             if not QUESTION_ID.match(ref) or len(body) < 15:
                 continue
             # Section header rows repeat the same value across every cell.
@@ -244,7 +337,11 @@ def extract_from_table(doc):
             seen.add(key)
             raw_score = (row[score_col].strip()
                          if score_col is not None and score_col < len(row) else "")
-            requirements.append(_build(ref.rstrip("."), body, raw_score, "table"))
+            if not raw_score:          # continuation pieces have no header to find it by
+                raw_score = next((c.strip() for c in reversed(row)
+                                  if re.fullmatch(r"\d{1,3}%?", c.strip())), "")
+            pending.append([ref.rstrip("."), body, raw_score])
+    requirements = [_build(ref, body, raw_score, "table") for ref, body, raw_score in pending]
     requirements.sort(key=lambda r: (r["ref"][0].isdigit(), r["ref"]))
     return requirements
 
@@ -257,17 +354,45 @@ LABELLED = re.compile(r"^\s*(?:Question|Q)\s*[-–:]?\s*(\d+[A-Za-z]?|\d+\.\d+)\
                       re.I)
 
 
+PLACEHOLDER = re.compile(r"^(enter (?:your )?response|insert response|type here)", re.I)
+
+
 def extract_from_labels(doc):
+    """Questions introduced by a label: 'Question 4 - ...' or 'Q1A. ...'.
+
+    Three layouts are handled, all seen in real response forms:
+      - the label and question in running text, continued over following lines;
+      - the label and question together inside their own table box;
+      - the label as a heading ('Q3. Geographical Scope') with the question in
+        the table box directly beneath it.
+    """
     requirements, current = [], None
-    for line in doc.paragraphs:
-        match = LABELLED.match(line)
+    for kind, text in doc.blocks:
+        lines = [l.strip() for l in text.splitlines()
+                 if l.strip() and not PLACEHOLDER.match(l.strip())]
+        if not lines:
+            continue
+        match = LABELLED.match(lines[0])
+        if kind == "t":
+            if match:                      # the question sits inside its own box
+                if current:
+                    requirements.append(current)
+                requirements.append({"ref": match.group(1), "boxed": True,
+                                     "body": [match.group(2)] + lines[1:]})
+                current = None
+            elif current:                  # the box under a labelled heading
+                current["body"].extend(lines)
+                current["boxed"] = True
+                requirements.append(current)
+                current = None
+            continue
         if match:
             if current:
                 requirements.append(current)
-            current = {"ref": match.group(1), "body": [match.group(2)]}
-        elif current and line.strip():
+            current = {"ref": match.group(1), "body": [match.group(2)] + lines[1:]}
+        elif current:
             if len(" ".join(current["body"])) < 1200:
-                current["body"].append(line.strip())
+                current["body"].extend(lines)
     if current:
         requirements.append(current)
 
@@ -277,7 +402,9 @@ def extract_from_labels(doc):
         # Without this guard the strategy fired on specification documents, where
         # numbered headings like "3 Geographical Scope" are topic labels, not
         # questions. A labelled question has to actually ask for something.
-        if len(body) < 25 or not ASKS.search(body):
+        # A question with its own response box is exempt: the box is the
+        # evidence that an answer is wanted, whatever verb the buyer used.
+        if len(body) < 25 or not (item.get("boxed") or ASKS.search(body)):
             continue
         out.append(_build(item["ref"], body, "", "label"))
     return out
@@ -326,7 +453,9 @@ WEIGHT = re.compile(r"(?:weight(?:ed|ing)?|score|marks?)\D{0,12}(\d{1,3}(?:\.\d+
                     r"|(\d{1,3}(?:\.\d+)?)\s*%", re.I)
 WORDCAP = re.compile(r"(?:max(?:imum)?|limit|no more than|up to)\D{0,15}(\d{2,5})\s*words"
                      r"|(\d{2,5})\s*words?\s*(?:max|limit)", re.I)
-PASSFAIL = re.compile(r"pass\s*/?\s*fail|not scored|for information only", re.I)
+PASSFAIL = re.compile(r"pass\s*/?\s*fail", re.I)
+NOT_SCORED = re.compile(r"not scored|for information only", re.I)
+MAX_SCORE = re.compile(r"max(?:imum)?\s+(?:score|marks?|points?)\D{0,6}(\d{1,3})\b", re.I)
 
 
 def _build(ref, body, raw_score, strategy):
@@ -343,12 +472,28 @@ def _build(ref, body, raw_score, strategy):
     question = re.sub(r"\s*\([^)]*(?:Pass/Fail|Weighted)[^)]*\)\s*$", "", body,
                       flags=re.I).strip()
 
+    # Many tenders score each question out of a number of marks and weight the
+    # section, not the question. Keep the marks rather than lose them.
+    max_score = None
+    if re.fullmatch(r"\d{1,3}", raw_score.strip()):
+        max_score = int(raw_score.strip())
+    elif MAX_SCORE.search(combined):
+        max_score = int(MAX_SCORE.search(combined).group(1))
+
+    if PASSFAIL.search(combined):
+        scoring = "Pass/Fail"
+    elif NOT_SCORED.search(combined):
+        scoring = "Not scored"
+    else:
+        scoring = "Weighted"
+
     return {
         "ref": ref,
         "section": "Unknown",
         "question": question,
-        "scoring": "Pass/Fail" if PASSFAIL.search(combined) else "Weighted",
+        "scoring": scoring,
         "weight_pct": weight,
+        "max_score": max_score,
         "word_limit": words,
         "mandatory_language": bool(re.search(r"\bMUST\b", body)),
         "extracted_by": strategy,

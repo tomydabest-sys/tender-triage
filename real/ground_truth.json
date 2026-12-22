@@ -1,26 +1,36 @@
 {
-  "_note": "Hand-checked by opening each real document and counting. 'verdict' is what the document actually is; 'questions' is the number of genuine answerable requirements it contains. Documents were checked individually, not in aggregate.",
-  "source": "Contracts Finder OCDS API, notices published from 2026-07-01",
+  "_note": "One entry per real document. 'verdict' is what the document is, 'questions' is how many items a bidder must respond to, and 'refs' lists the reference of each one so extraction can be scored item by item. Labelled on 22 December 2026 by reading each document in full (the 91-page contract by text search plus its opening pages). This file replaces the October 2026 ground truth, which was wrong: see CALIBRATION.md, part 4.",
+  "_rule": "QUESTION_SET: the document contains the text of the items a bidder must respond to. CONTRACT: terms, conditions or scheme rules. INFORMATION: everything else, including specifications, forms to sign, and documents that only name the questions without stating them.",
+  "source": "Contracts Finder, notices published from 2026-07-01. See SOURCES.md.",
   "documents": {
-    "lincs_journey.pdf": {"verdict": "CONTRACT", "questions": 0,
-      "what": "Lincolnshire CC call-off contract and order form. 314 numbered items, all contract clauses."},
-    "creative_c.pdf": {"verdict": "CONTRACT", "questions": 0,
-      "what": "Take it away scheme rules. 234 numbered items, all scheme terms."},
-    "creative_a.pdf": {"verdict": "QUESTION_SET", "questions": 10,
-      "what": "Creative United ITT, 36pp. Questions B1-B3, B7-B8, C1, C4, D1, E1, F1 across section tables."},
-    "creative_b.pdf": {"verdict": "INFORMATION", "questions": 0,
-      "what": "Short covering document, no questions."},
-    "creative_itt.docx": {"verdict": "QUESTION_SET", "questions": 59,
-      "what": "Creative United response template. 64-row matrix, 59 question rows plus headers."},
-    "leicester_1.docx": {"verdict": "QUESTION_SET", "questions": 12,
-      "what": "Leicester College ITT. Question schedule table Q1A-Q10."},
-    "leicester_2.docx": {"verdict": "INFORMATION", "questions": 0,
-      "what": "Specification. Numbered headings are topic labels, not questions."},
-    "bsbc_eval.docx": {"verdict": "INFORMATION", "questions": 0,
-      "what": "Evaluation brief, prose only, no question structure."},
-    "mod_supply.pdf": {"verdict": "UNREADABLE", "questions": 0,
-      "what": "Download returned an error page, not a PDF."},
-    "chemonics.docx": {"verdict": "UNREADABLE", "questions": 0,
-      "what": "Download returned an error page, not a Word file."}
+    "lincs_journey.pdf": {
+      "verdict": "CONTRACT", "questions": 0,
+      "what": "Lincolnshire County Council G-Cloud 14 call-off contract: order form, terms and conditions, schedules. 91 pages."},
+    "creative_a.pdf": {
+      "verdict": "QUESTION_SET", "questions": 17,
+      "refs": ["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "C1", "C2", "C3", "C4", "D1", "E1", "E2", "F1", "F2"],
+      "what": "Creative United invitation to tender, 36 pages. Scored questions in five section tables on pages 20 to 25, several of them split across page breaks."},
+    "creative_b.pdf": {
+      "verdict": "INFORMATION", "questions": 0,
+      "what": "Creative United product and process specification: product definitions, a process flow diagram and reporting fields. 5 pages."},
+    "creative_c.pdf": {
+      "verdict": "CONTRACT", "questions": 0,
+      "what": "Take it away scheme terms and conditions of membership. Numbered clauses throughout. 18 pages."},
+    "leicester_response_form.docx": {
+      "verdict": "QUESTION_SET", "questions": 12,
+      "refs": ["Q1A", "Q1B", "Q1C", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8", "Q9", "Q10"],
+      "what": "Leicester College response form. Each question sits in its own box: Q1A to Q2 inside a one-cell table, Q3 to Q10 as a heading followed by a table holding the question text."},
+    "leicester_specification.docx": {
+      "verdict": "INFORMATION", "questions": 0,
+      "what": "Leicester College specification and instructions. Contains a 12-row scoring table that names Q1A to Q10 by title only; the questions themselves are in the response form."},
+    "bsbc_eval.docx": {
+      "verdict": "QUESTION_SET", "questions": 6,
+      "what": "Digital Care Hub invitation to tender for an evaluation partner. Section 8 lists what suppliers must submit under six unnumbered headings (organisation information, methodology, project delivery, relevant experience, financial submission, social value). No question references, so this document is scored by count."},
+    "mod_supply.pdf": {
+      "verdict": "INFORMATION", "questions": 0,
+      "what": "Expression of interest form for a Defence Infrastructure Organisation works contract in Cyprus. A scope summary, a tick box and a signature block. 2 pages."},
+    "chemonics.docx": {
+      "verdict": "INFORMATION", "questions": 0,
+      "what": "Chemonics cover letter and declarations template, in English and Ukrainian. Declarations to tick and sign, no questions to answer."}
   }
 }

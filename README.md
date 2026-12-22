@@ -37,7 +37,7 @@ Questions that would get the bid thrown out if left blank go at the very top.
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/report-dark.png">
-  <img src="images/report-light.png" alt="The report for the sample tender. 20 questions answerable from existing material, 10 partial, 5 with nothing to start from, and 1 pass/fail question with no source. Below that, a to-do list grouped by team.">
+  <img src="images/report-light.png" alt="The report for the sample tender. 19 questions answerable from existing material, 3 partial, 13 with nothing to start from, and 5 pass/fail questions with no source. Below that, the five pass/fail questions listed, then a to-do list grouped by team.">
 </picture>
 </p>
 
@@ -45,10 +45,10 @@ That's the report for the sample tender in this repo. It's made up, but built
 like a real one: a council buying laptops, tablets and IT support. Out of 35
 questions:
 
-- **20** already have an answer
-- **10** have something close
-- **5** have nothing, and one of those is pass/fail, so a blank answer sinks the
-  whole bid
+- **19** already have an answer
+- **3** have something close
+- **13** have nothing, and five of those are pass/fail, so a blank answer sinks
+  the whole bid
 
 The full version is in [triage_report.md](triage_report.md).
 
@@ -90,9 +90,12 @@ lincs_journey.pdf: CONTRACT — not a question set, nothing to triage.
   Numbered items in this document are contract clauses, not questions.
 ```
 
+Give it the document that only lists the questions by title, and it tells you
+to go and find the one that actually asks them.
+
 ## How it decides
 
-There's no AI here, just careful word matching. Three rules stop it being
+There's no AI here, just careful word matching. Four rules stop it being
 fooled:
 
 1. **Common words barely count.** A word like "customer" turns up in most
@@ -101,74 +104,105 @@ fooled:
    answer have to share at least two words that belong to a particular topic.
 3. **Topics should agree.** A security answer matched to a sustainability
    question loses more than half its score, however similar the wording.
+4. **Missing words count against a match.** If the question uses words that
+   appear in none of your old answers, that is the best sign you have never
+   answered it.
 
-It's cautious on purpose. A wrong REUSE is the expensive mistake: a question
-that was never really answered goes out in a bid nobody re-checked. A wrong GAP
-only costs someone a read of a question they didn't need to look at.
+Two mistakes are expensive. A wrong REUSE means a question that was never
+really answered goes out in a bid nobody re-checked. A gap reported as PARTIAL
+means the team thinks it has a head start when it has nothing. The settings are
+chosen to avoid both. A wrong GAP only costs someone a read of a question they
+didn't need to look at.
 
 ## How good is it?
 
-![First version compared with now. Reuse calls it gets right: 73% then, 95% now. Real questions it finds: 0% then, 99% now. Made-up questions from files with no questions in them: 358 then, 1 now.](images/before-after.svg)
+> **Correction, December 2026.** This page used to say the tool found 99% of
+> the questions in real tender files. That figure was wrong. The answer key it
+> was marked against had been written with the tool's output in view, and it
+> left out questions the tool had missed. Marked against an answer key made by
+> reading the documents, the same code found 34%. The tool has been fixed since
+> and the figures below are the corrected ones. [CALIBRATION.md](CALIBRATION.md)
+> part 4 has the detail.
 
-It was measured, not guessed. There are two separate tests.
+![Before and after. Reuse calls it gets right: 73% in the first version, 95% now. Real gaps it reports: 38% before, 92% now. Real questions it finds in real files: 34% before, 100% now on the nine files it was fixed against, not yet tested on unseen files.](images/before-after.svg)
+
+There are two separate tests.
 
 **Test 1: does it match questions to the right answers?**
-Checked against 35 hand-labelled questions in the sample tender.
+Checked against 35 labelled questions in the sample tender.
 
-| Measure | Result |
-|---|---|
-| When it says REUSE, it's right | 95% (19/20) |
-| Reusable answers it found | 95% (19/20) |
-| Picked the correct old answer | 100% (19/19) |
-| Real gaps wrongly called reusable | 0 |
+| Measure | Fitted | Held out |
+|---|---|---|
+| When it says REUSE, it's right | 100% (19/19) | 95% (19/20) |
+| Reusable answers it found | 95% (19/20) | 95% (19/20) |
+| When it says GAP, it's right | 100% (13/13) | 100% (12/12) |
+| Real gaps it reported as gaps | 100% (13/13) | 92% (12/13) |
+| Real gaps wrongly called reusable | 0 | 0 |
+
+"Fitted" means the settings were chosen using these same 35 labels, so that
+column flatters the tool. "Held out" scores each question with settings chosen
+from the other 34. That is the column to trust.
 
 **Test 2: can it read real tender documents?**
-Checked against ten files downloaded from Contracts Finder (the UK government's
-register of public contracts), each one opened and checked by hand.
+Checked against nine files from six Contracts Finder notices (the UK
+government's register of public contracts). Each question is checked by its
+reference number, not by counting.
 
 | Measure | Result |
 |---|---|
-| Worked out what kind of document it was | 70% (7/10) |
+| Real questions found | 100% (29/29) |
+| Things it called questions that weren't | 0 |
+| Questions found in the one layout it can't read | 0 of 6 |
+| Worked out what kind of document it was | 78% (7/9) |
 | Contracts correctly turned away | 2/2 |
-| Real questions found | 99% (80/81) |
-| Made-up questions from files with no questions in them | 1 |
 
-The first version was much worse. [CALIBRATION.md](CALIBRATION.md) tells that
-story: what broke, why, and what fixed it.
+[CALIBRATION.md](CALIBRATION.md) covers the four times a figure on this page
+turned out to be wrong, what caused each, and what fixed it.
 
 ### The fine print
 
-- **Test 1 is small.** It's one made-up tender. The labels were written first
-  and never edited, but the settings were then tuned against those same 35
-  labels. It has not been scored on real tenders.
-- **Two of the ten real files were failed downloads.** They are error pages, not
-  documents. They're expected to come back as unreadable, and they are two of
-  the seven it got right.
-- **"Real questions found" compares totals.** It's how many were found against
-  how many were counted by hand, not a question-by-question check.
-- **The ten real files aren't in this repo.** They belong to other
-  organisations, so test 2 can't be re-run from here. Test 1 can:
-  `python3 evaluate.py triage_output.json gold_labels.json`
-- **The sample tender's weightings add up to 123%, not 100%.** A weighting is
-  the share of the marks a question is worth. So the "21% with no source
-  material" in the report really means 21 points out of 123.
+- **Test 2 is marked on the files it was fixed against.** The reading code was
+  changed while looking at these nine files, then scored on the same nine.
+  Before those changes it found 10 of the 29. It has not been run on files it
+  has never seen, so read 100% as "works on the layouts it was built for".
+- **The 29 questions come from two documents.** Three tenders is a small test.
+- **One layout doesn't work at all.** Some tenders list what to send in as
+  plain headings with no question numbers. The tool finds none of them.
+- **Two files are sorted wrongly.** Both are information documents it calls
+  question sets. It then finds no questions in them, so the cost is a wasted
+  look.
+- **Test 1 is small and made up.** One invented tender, with the sample answers
+  written by the same person. It has not been scored against a real answer
+  bank, because those are private.
+- **The real files aren't in this repo.** They belong to other organisations.
+  [real/SOURCES.md](real/SOURCES.md) lists where to download each one.
+- **The sample tender's weightings used to add up to 123%.** They now add up to
+  100%. No question or label changed.
 
 <details>
-<summary>Want to run test 2 on your own documents?</summary>
+<summary>Run the tests yourself</summary>
 
-Put your files in `real/docs/`. List each one in `real/ground_truth.json` with
-what it really is and how many questions it has. Then run:
+```bash
+python3 tender_triage.py sample_itt.md answer_library.json
+python3 evaluate.py triage_output.json gold_labels.json     # test 1, fitted
+python3 calibrate.py                                        # test 1, held out
+python3 -m unittest discover tests                          # checks the figures on this page
+```
+
+Test 2 needs the real files. Download them by hand from the links in
+[real/SOURCES.md](real/SOURCES.md) into `real/docs/`, then:
 
 ```bash
 python3 evaluate_ingest.py real/docs real/ground_truth.json
 ```
 
-Contracts Finder has a search API at
-`https://www.contractsfinder.service.gov.uk/Published/Notices/OCDS/Search`.
-Attachment links give a 403 error unless your request sends a browser
-`User-Agent` header.
-
 </details>
+
+## How this was built
+
+I built this with Claude Code. I set the problem and the direction and chose
+what to test it against. The model wrote the code. I checked the 35 sample labels myself. The answer key for the
+real files was made with Claude by reading each document in full.
 
 ## What's in the box
 
@@ -177,13 +211,16 @@ Attachment links give a 403 error unless your request sends a browser
 | `tender_triage.py` | The main tool. Sends questions to teams, matches them to answers, writes the report |
 | `ingest.py` | Opens the document, checks it's a question set, pulls out the questions |
 | `report_html.py` | Turns the results into a web page |
-| `evaluate.py` | Test 1: scores the matching |
+| `evaluate.py` | Test 1: scores the matching (fitted) |
+| `calibrate.py` | Test 1: chooses the settings and scores them held out |
 | `evaluate_ingest.py` | Test 2: scores the document reading (needs the real files) |
+| `tests/` | Checks that fail if a figure on this page stops being true |
 | `sample_itt.md` | The made-up sample tender. ITT stands for Invitation to Tender |
 | `answer_library.json` | 18 sample past answers |
-| `gold_labels.json` | The 35 hand-written labels for test 1 |
-| `real/ground_truth.json` | What each of the ten real files is, and how many questions it has |
+| `gold_labels.json` | The 35 labels for test 1 |
+| `real/ground_truth.json` | What each of the nine real files is, and which questions it has |
+| `real/SOURCES.md` | Where to download the real files |
 | `triage_report.md`, `triage_report.html` | The sample report |
-| `CALIBRATION.md` | How the settings were chosen, and what went wrong first |
+| `CALIBRATION.md` | How each figure was measured, and the four times one was wrong |
 | `images/` | The pictures on this page |
 | `requirements.txt` | The two packages needed for PDF and Word files |
