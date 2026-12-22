@@ -449,7 +449,8 @@ eleven, including three different questions that share the number 1.
   Please provide..."). The numbered-paragraph strategy only accepts two-part
   numbers, and is never reached once a question table has been found.
 - 8 in the National Trust document: five bullets with no reference, and three
-  table questions lost where the table crosses a page.
+  questions from its reference table (1.12, 2.2 and 2.3). The cause of those
+  three has not been diagnosed.
 - 43 across seven documents are questions with no reference at all: prompts as
   plain sentences, question tables without a reference column, two-column
   forms, and one list numbered 5 to 9.
